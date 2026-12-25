@@ -29,13 +29,15 @@ export const ICONS: Record<string, LucideIcon> = {
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
-  const { t, v } = useLang();
+  const { t, v, lang } = useLang();
   const db = useDb();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
   if (!user) return null;
+
+  const today = new Date().toLocaleDateString(`${lang}-IN`, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
 
   const base = `/${roleSlug[user.role]}`;
   const unread = myNotifications(db.notifications, user).filter((n) => !n.readBy.includes(user.id)).length;
@@ -77,6 +79,7 @@ export default function DashboardLayout() {
             <p className="truncate text-sm font-bold">{user.name}</p>
             <p className="truncate text-xs text-muted">{v(user.role)}</p>
           </div>
+          <p className="hidden text-xs font-medium text-muted sm:block">{today}</p>
           <div className="hidden sm:block"><LanguageSelect /></div>
           <ReadAloud target={() => document.querySelector('main')} />
           <ThemeToggle />
@@ -87,7 +90,7 @@ export default function DashboardLayout() {
           <button type="button" onClick={() => setLeaving(true)} aria-label={t('auth.logout')} title={t('auth.logout')} className="grid size-11 place-items-center rounded-lg border border-line hover:bg-raised"><LogOut className="size-5" /></button>
         </header>
         <GateBar />
-        <div className="no-print flex justify-end px-3 pt-2 sm:hidden"><LanguageSelect /></div>
+        <div className="no-print flex items-center justify-between gap-2 px-3 pt-2 sm:hidden"><p className="text-xs font-medium text-muted">{today}</p><LanguageSelect /></div>
         <motion.main key={pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="mx-auto max-w-7xl p-3 pb-24 sm:p-6 sm:pb-24">
           <Outlet />
         </motion.main>
