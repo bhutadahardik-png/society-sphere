@@ -10,9 +10,15 @@ let ready: ReturnType<typeof createApp> | undefined;
 
 async function boot() {
   const env = process.env;
-  const url = env.DATABASE_URL || env.DATABASE_DATABASE_URL || env.POSTGRES_URL;
-  if (!url) throw new Error('DATABASE_URL is not set in the Vercel project settings.');
-  return createApp(await connect(url));
+  // Copy-and-paste often brings spaces, quotes or the "DATABASE_URL=" part along.
+  const url = (env.DATABASE_URL || env.DATABASE_DATABASE_URL || env.POSTGRES_URL || '').trim().replace(/^DATABASE_URL=/, '').replace(/^["']|["']$/g, '');
+  if (!url) throw new Error('databaseNotSet');
+  if (!/^postgres(ql)?:\/\//.test(url)) throw new Error('databaseAddressWrong');
+  const sql = await connect(url).catch((error) => {
+    console.error(error.message);
+    throw new Error('databaseUnreachable');
+  });
+  return createApp(sql);
 }
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
@@ -28,7 +34,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     await handle(req, res);
   } catch (error) {
     ready = undefined;
-    console.error((error as Error).message);
-    res.writeHead(500, { 'Content-Type': 'application/json' }).end('{"error":"generic"}');
+    const message = (error as Error).message;
+    console.error(message);
+    // Only our own short codes are shown; other errors may contain private details.
+    const code = /^(database[A-Za-z]+)$/.test(message) ? message : message.startsWith('Set ADMIN_EMAIL') ? 'adminNotSet' : 'generic';
+    res.writeHead(500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: code }));
   }
 }
