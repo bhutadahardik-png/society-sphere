@@ -16,7 +16,7 @@ const NEEDS: Partial<Record<Topic, string>> = {
 export function Assistant() {
   const user = useAuth().user!;
   const db = useDb();
-  const { t, lang, money, v, tx } = useLang();
+  const { t, lang, money, v, tx, date } = useLang();
   const { speak, stop, speaking, warning } = useSpeech(lang);
   const [open, setOpen] = useState(false);
   const [auto, setAuto] = useState(() => localStorage.getItem('ss.speak') !== 'off');
@@ -24,7 +24,7 @@ export function Assistant() {
   const [chat, setChat] = useState<{ question?: string; topic: Topic }[]>([]);
   const end = useRef<HTMLDivElement>(null);
   // Answers are worked out on each render, so they follow the selected language.
-  const answer = (topic: Topic) => reply(topic, user, db, { t: (key, values) => String(t(key, values ?? {})), money, v, tx });
+  const answer = (topic: Topic) => reply(topic, user, db, { t: (key, values) => String(t(key, values ?? {})), money, v, tx, date });
   const suggestions = TOPICS.filter((topic) => (!NEEDS[topic] || accessFor(user.role, NEEDS[topic]!)) && !(topic === 'howPay' && user.role !== 'resident') && !(['howGuest', 'howComplaint'].includes(topic) && !['resident', 'watchman', 'secretary'].includes(user.role)) && !(topic === 'howComplaint' && user.role === 'watchman'));
 
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [chat, open]);

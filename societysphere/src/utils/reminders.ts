@@ -39,13 +39,14 @@ export interface Reminder {
   module: string;
   title?: Row['title'];
   count?: number;
+  date?: string;
   /** How often it pops up again. Without it, the item pops up a single time. */
   every?: number;
 }
 
 export function reminders(db: Database, user: User, seen: string[]): Reminder[] {
   const role = user.role;
-  const notices: Reminder[] = db.notices.map((n) => ({ key: n.id, module: 'notices', title: n.title }));
+  const notices: Reminder[] = db.notices.map((n) => ({ key: n.id, module: 'notices', title: n.title, date: n.date }));
   const complaints: Reminder[] = db.complaints
     .filter((c) => c.status !== 'closed' && !isAboutUser(c, user) && canSeeComplaint(c, user))
     // The status is part of the key, so a change of status is announced again.

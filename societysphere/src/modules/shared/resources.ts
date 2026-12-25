@@ -98,7 +98,7 @@ export function buildResources(t: T, ctx: Ctx): Record<string, Resource[]> {
     }],
     notices: [{
       id: 'notices', coll: 'notices', cols: ['title', 'category', 'date'],
-      fields: [f('title'), select('category', ['general', 'meeting', 'maintenance', 'payment']), f('body', 'textarea')],
+      fields: [f('title'), select('category', ['general', 'meeting', 'maintenance', 'payment']), f('date', 'date'), f('body', 'textarea')],
       filter: { k: 'category', values: ['general', 'meeting', 'maintenance', 'payment'] },
       add: manage, edit: rowManage, del: rowManage, defaults: () => ({ date: day() }),
     }],

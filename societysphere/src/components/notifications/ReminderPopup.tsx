@@ -21,7 +21,7 @@ const write = (key: string, value: unknown) => {
 export function ReminderPopup() {
   const user = useAuth().user!;
   const db = useDb();
-  const { t, tx } = useLang();
+  const { t, tx, date } = useLang();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [items, setItems] = useState<Reminder[]>([]);
@@ -72,7 +72,7 @@ export function ReminderPopup() {
         {shown.map((r) => (
           <li key={r.key} className="flex items-center justify-between gap-3 py-2.5">
             <span className="min-w-0">
-              <span className="block text-xs font-semibold text-muted">{t(`nav.${r.module}`)}</span>
+              <span className="block text-xs font-semibold text-muted">{t(`nav.${r.module}`)}{r.date && ` · ${date(r.date)}`}</span>
               <span className="font-semibold">{r.title ? tx(r.title) : t('remind.pending', { count: r.count })}</span>
             </span>
             <Button small variant="secondary" onClick={() => open(r.module)}>{t('common.open')}</Button>

@@ -52,7 +52,7 @@ export function visibleTo(db: Database, user: User): Database {
 
 const FIELDS: Partial<Record<Collection, string[]>> = {
   expenses: ['title', 'category', 'amount', 'date'],
-  notices: ['title', 'category', 'body'],
+  notices: ['title', 'category', 'date', 'body'],
   bookings: ['facility', 'date', 'slot', 'occasion', 'occasionOther'],
   polls: ['question', 'options', 'closes', 'to'],
   parking: ['parkingSlot', 'flatId', 'vehicleType', 'vehicleNo'],
@@ -68,7 +68,8 @@ function create(user: User, collection: Collection, data: unknown) {
   const clean = pick(data, FIELDS[collection]!);
   const fixed: Partial<Record<Collection, object>> = {
     expenses: { status: 'pending' },
-    notices: { date: day() },
+    // The writer chooses the date of a notice; today is used when none is given.
+    notices: { date: clean.date || day() },
     bookings: { flatId: user.flatId, status: 'pending' },
     polls: { by: user.role, date: day(), votes: {} },
     documents: { date: day(), writtenBy: user.role, status: user.role === 'secretary' ? 'approved' : 'pending' },

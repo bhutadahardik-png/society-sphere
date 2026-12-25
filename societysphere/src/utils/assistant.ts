@@ -38,10 +38,11 @@ export interface Tools {
   money: (n: number) => string;
   v: (code?: string) => string;
   tx: (text?: Text) => string;
+  date: (value: string) => string;
 }
 
 /** Only tells a role what that role is allowed to see. */
-export function reply(topic: Topic, user: User, db: Database, { t, money, v, tx }: Tools): { text: string; module?: string } {
+export function reply(topic: Topic, user: User, db: Database, { t, money, v, tx, date }: Tools): { text: string; module?: string } {
   const say = (key: string, values?: Record<string, unknown>) => t(`assistant.${key}`, values);
   const resident = user.role === 'resident';
   const mine = (rows: Row[]) => (resident ? rows.filter((r) => r.flatId === user.flatId) : rows);
@@ -66,7 +67,7 @@ export function reply(topic: Topic, user: User, db: Database, { t, money, v, tx 
         return open.length ? say('complaints', { count: open.length, list: open.slice(0, 3).map((c) => `${tx(c.title)} – ${v(c.status)}`).join('; ') }) : say('complaintsNone');
       });
     case 'notices':
-      return need('notices', () => (db.notices.length ? db.notices.slice(0, 2).map((n) => `${tx(n.title)}: ${tx(n.body)}`).join(' ') : say('noticesNone')));
+      return need('notices', () => (db.notices.length ? db.notices.slice(0, 2).map((n) => `${tx(n.title)} (${date(n.date)}): ${tx(n.body)}`).join(' ') : say('noticesNone')));
     case 'expenses':
       return need('finance', () => say('expenses', { amount: money(db.expenses.filter((e) => e.status === 'approved').reduce((a, e) => a + e.amount, 0)) }));
     case 'contacts':

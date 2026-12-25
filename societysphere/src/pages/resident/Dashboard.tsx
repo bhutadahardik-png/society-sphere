@@ -23,7 +23,7 @@ export default function ResidentDashboard() {
         { label: 's.notices', value: db.notices.length, icon: Megaphone },
       ]}>
       <ListCard title={t('nav.visitors')} module="visitors" rows={visitors} render={(x) => <><span className="font-medium">{x.name}<span className="block text-muted">{v(x.purpose)} · {date(x.date)} {x.time}</span></span><Badge status={x.status} /></>} />
-      <ListCard title={t('nav.notices')} module="notices" rows={db.notices} render={(n) => <span className="font-medium">{tx(n.title)}<span className="block text-muted">{tx(n.body)}</span></span>} />
+      <ListCard title={t('nav.notices')} module="notices" rows={db.notices} render={(n) => <span className="font-medium">{tx(n.title)}<span className="block text-muted">{date(n.date)}</span><span className="block text-muted">{tx(n.body)}</span></span>} />
       <ListCard title={t('nav.complaints')} module="complaints" rows={complaints} render={(c) => <><span className="font-medium">{tx(c.title)}</span><Badge status={c.status} /></>} />
     </DashboardShell>
   );
