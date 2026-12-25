@@ -108,7 +108,11 @@
     "notAllowed": "आपको इसकी अनुमति नहीं है",
     "signedOut": "कृपया फिर से लॉग इन करें",
     "tooMany": "बहुत बार कोशिश हुई। कुछ मिनट रुकें।",
-    "wrongPassword": "मौजूदा पासवर्ड गलत है"
+    "wrongPassword": "मौजूदा पासवर्ड गलत है",
+    "databaseNotSet": "सर्वर में डेटाबेस सेटिंग नहीं है। Vercel में DATABASE_URL जोड़ें।",
+    "databaseAddressWrong": "Vercel का DATABASE_URL डेटाबेस का पता नहीं है।",
+    "databaseUnreachable": "डेटाबेस से संपर्क नहीं हो रहा। Vercel में DATABASE_URL जाँचें।",
+    "adminNotSet": "Vercel में ADMIN_EMAIL और ADMIN_PASSWORD जोड़ें।"
   },
   "f": {
     "proof": "भुगतान का प्रमाण (स्क्रीनशॉट)",

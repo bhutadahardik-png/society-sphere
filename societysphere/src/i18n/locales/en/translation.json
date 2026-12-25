@@ -108,7 +108,11 @@
     "notAllowed": "You are not allowed to do this",
     "signedOut": "Please log in again",
     "tooMany": "Too many tries. Wait a few minutes.",
-    "wrongPassword": "Current password is wrong"
+    "wrongPassword": "Current password is wrong",
+    "databaseNotSet": "The server has no database setting. Add DATABASE_URL in Vercel.",
+    "databaseAddressWrong": "DATABASE_URL in Vercel is not a database address.",
+    "databaseUnreachable": "The database cannot be reached. Check DATABASE_URL in Vercel.",
+    "adminNotSet": "Add ADMIN_EMAIL and ADMIN_PASSWORD in Vercel."
   },
   "f": {
     "proof": "Payment proof (screenshot)",
