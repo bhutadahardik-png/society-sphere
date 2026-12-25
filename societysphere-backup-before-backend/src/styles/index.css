@@ -1,0 +1,47 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --raised: #eef0f5; --ink: #171a21; --muted: #5b6272; --line: #dfe2ea;
+  --primary: #2546c7; --on-primary: #ffffff; --success: #15803d; --warning: #b45309; --danger: #b91c1c;
+  color-scheme: light;
+}
+.dark {
+  --bg: #0e1116; --surface: #171b22; --raised: #212733; --ink: #e8eaf0; --muted: #a0a8b8; --line: #2b3240;
+  --primary: #7c93f5; --on-primary: #0e1116; --success: #4ade80; --warning: #fbbf24; --danger: #f87171;
+  color-scheme: dark;
+}
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-raised: var(--raised);
+  --color-ink: var(--ink); --color-muted: var(--muted); --color-line: var(--line);
+  --color-primary: var(--primary); --color-on-primary: var(--on-primary);
+  --color-success: var(--success); --color-warning: var(--warning); --color-danger: var(--danger);
+  --font-sans: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+}
+
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+html[lang='hi'] body, html[lang='mr'] body { font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif; line-height: 1.6; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+@layer components {
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 3px rgb(16 24 40 / 0.06); }
+  .input { width: 100%; min-height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 12px; }
+  .input::placeholder { color: var(--muted); }
+  .input[aria-invalid='true'] { border-color: var(--danger); }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Print only the receipt, pass or report when one is on screen. */
+@media print {
+  body:has(#print-area) * { visibility: hidden; }
+  body:has(#print-area) #print-area, body:has(#print-area) #print-area * { visibility: visible; }
+  body:has(#print-area) #print-area { position: absolute; top: 0; left: 0; width: 100%; }
+}
