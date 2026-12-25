@@ -67,7 +67,7 @@ export default function SecretaryDashboard() {
       <ListCard title={t('nav.documents')} module="documents" rows={documents} render={(d) => <><span className="font-medium">{tx(d.title)}<span className="block text-muted">{v(d.writtenBy)}</span></span><Badge status={d.status} /></>} />
       <ListCard title={t('tab.expenses')} module="finance" rows={expenses} render={(e) => <><span className="font-medium">{tx(e.title)}<span className="block text-muted">{money(e.amount)}</span></span><Badge status={e.status} /></>} />
       <ListCard title={t('nav.complaints')} module="complaints" rows={openComplaints} render={(c) => <><span className="font-medium">{tx(c.title)}<span className="block text-muted">{c.flatId}</span></span><Badge status={c.status} /></>} />
-      <ListCard title={t('nav.notices')} module="notices" rows={db.notices} render={(n) => <span className="font-medium">{tx(n.title)}</span>} />
+      <ListCard title={t('nav.notices')} module="notices" rows={db.notices} render={(n) => <span className="font-medium">{tx(n.title)}<span className="block text-muted">{date(n.date)}</span></span>} />
     </DashboardShell>
   );
 }

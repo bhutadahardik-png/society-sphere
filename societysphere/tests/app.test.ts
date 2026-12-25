@@ -147,7 +147,7 @@ describe('workflows', () => {
 });
 
 describe('assistant', () => {
-  const tools = { t: (k: string) => k, money: String, v: (c?: string) => c ?? '', tx: (x: any) => String(x?.en ?? x) };
+  const tools = { t: (k: string) => k, money: String, v: (c?: string) => c ?? '', tx: (x: any) => String(x?.en ?? x), date: String };
   const user = (role: string, flatId?: string) => ({ role, flatId, name: 'Test', id: 'x' }) as any;
   it('understands questions in three languages', () => {
     expect(detectTopic('what is my bill')).toBe('dues');
