@@ -65,6 +65,22 @@ describe('server', () => {
     expect((await rpc(secretary, 'reviewBooking', booked.data.result.id, true)).status).toBe(200);
   });
 
+  it('stays correct when two copies of the server run at once', async () => {
+    const other = await createApp(sql, env);
+    const second = createServer((req, res) => void other(req, res));
+    await new Promise<void>((r) => second.listen(0, r));
+    const first = base;
+    const there = `http://127.0.0.1:${(second.address() as AddressInfo).port}`;
+    const add = (title: string, at: string) => { base = at; return rpc(secretary, 'create', 'notices', { title, category: 'general', body: 'b' }); };
+    const one = add('one', first);
+    const two = add('two', there);
+    await Promise.all([one, two]);
+    base = first;
+    const titles = (await call('state', undefined, secretary)).data.db.notices.map((n: any) => n.title);
+    expect(titles.sort()).toEqual(['one', 'two']);
+    second.close();
+  });
+
   it('keeps the data after a restart', async () => {
     server.close();
     await listen();

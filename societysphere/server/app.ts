@@ -1,10 +1,9 @@
-/** The API. Data is kept in memory for fast reading and every change is saved to the database first. */
-import { randomUUID } from 'node:crypto';
+/** The API. Data is kept in memory for fast reading and reloaded only when the database has newer changes. */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import * as logic from '../src/services/logic';
 import { emptyDb, getDb, setDb } from '../src/services/store';
 import type { Database, Row, User } from '../src/types';
-import { connect, load, save, type Sql } from './db';
+import { Conflict, connect, load, save, type Sql } from './db';
 import { actions, visibleTo } from './rules';
 import { checkPassword, hashPassword, hashToken, newToken, strongPassword } from './security';
 
@@ -19,30 +18,44 @@ function flats(): Row[] {
 
 export async function createApp(sql: Sql, env: Record<string, string | undefined> = process.env) {
   /** What is safely stored. Readers only ever see this. */
-  let saved = await load(sql, emptyDb());
-  let version = 1;
-  const boot = randomUUID().slice(0, 8);
-  const sessions = new Map<string, { userId: string; expires: number }>();
-  for (const row of (await sql.query('SELECT token, user_id, expires FROM sessions WHERE expires > now()')).rows) {
-    sessions.set(row.token, { userId: row.user_id, expires: new Date(row.expires).getTime() });
-  }
+  let { db: saved, revision } = await load(sql, emptyDb());
   const failures = new Map<string, { count: number; until: number }>();
 
   let queue: Promise<unknown> = Promise.resolve();
-  /** One change at a time, so two people can never overwrite each other. */
-  function write<T>(work: () => T | Promise<T>): Promise<T> {
-    const run = queue.then(async () => {
-      setDb(saved);
-      const result = await work();
-      const after = getDb();
-      if (await save(sql, saved, after)) {
-        saved = after;
-        version++;
-      }
-      return result;
-    });
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const run = queue.then(work);
     queue = run.catch(() => setDb(saved));
     return run;
+  };
+  const reload = async () => { ({ db: saved, revision } = await load(sql, emptyDb())); };
+
+  /** One change at a time. If another copy of the server saved first, start again on the newer data. */
+  function write<T>(work: () => T | Promise<T>): Promise<T> {
+    return inTurn(async () => {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        setDb(saved);
+        const result = await work();
+        const after = getDb();
+        try {
+          if (await save(sql, saved, after, revision)) {
+            saved = after;
+            revision++;
+          }
+          return result;
+        } catch (error) {
+          if (!(error instanceof Conflict)) throw error;
+          await reload();
+        }
+      }
+      throw new Error('generic');
+    });
+  }
+
+  /** Catches up with the database and finds who owns this session, in one query. */
+  async function sync(token: string) {
+    const { rows } = await sql.query('SELECT n, (SELECT user_id FROM sessions WHERE token = $1 AND expires > now()) AS user_id FROM revision WHERE id = 1', [hashToken(token)]);
+    if (Number(rows[0].n) !== revision) await inTurn(async () => { if (Number(rows[0].n) !== revision) await reload(); });
+    return rows[0].user_id as string | null;
   }
 
   await write(async () => {
@@ -57,13 +70,12 @@ export async function createApp(sql: Sql, env: Record<string, string | undefined
     setDb(next);
   });
 
-  const stamp = (user: User) => `${boot}.${version}.${user.id}`;
+  const stamp = (user: User) => `${revision}.${user.id}`;
   const state = (user: User) => ({ db: visibleTo(saved, user), version: stamp(user) });
   const account = (email: unknown) => saved.users.find((u) => u.email.toLowerCase() === String(email ?? '').trim().toLowerCase());
 
-  function signedIn(token: string) {
-    const session = sessions.get(hashToken(token));
-    const user = session && session.expires > Date.now() ? saved.users.find((u) => u.id === session.userId && u.status === 'active') : undefined;
+  function signedIn(userId: string | null) {
+    const user = saved.users.find((u) => u.id === userId && u.status === 'active');
     if (!user) throw new Error('signedOut');
     return user as unknown as User;
   }
@@ -82,6 +94,7 @@ export async function createApp(sql: Sql, env: Record<string, string | undefined
   }
 
   async function handle(path: string, body: any, token: string, query: URLSearchParams): Promise<unknown> {
+    const userId = await sync(token);
     if (path === 'login') {
       const id = String(body.identifier ?? '').trim().toLowerCase();
       const user = attempt(id, () => saved.users.find((u) => [u.email.toLowerCase(), u.email.split('@')[0].toLowerCase()].includes(id) && checkPassword(String(body.password), u.password)));
@@ -90,7 +103,6 @@ export async function createApp(sql: Sql, env: Record<string, string | undefined
       const fresh = newToken();
       const expires = Date.now() + 30 * 86_400_000;
       await sql.query('INSERT INTO sessions (token, user_id, expires) VALUES ($1, $2, $3)', [hashToken(fresh), user.id, new Date(expires).toISOString()]);
-      sessions.set(hashToken(fresh), { userId: user.id, expires });
       const me = user as unknown as User;
       return { token: fresh, user: visibleTo(saved, me).me[0], state: state(me) };
     }
@@ -120,10 +132,9 @@ export async function createApp(sql: Sql, env: Record<string, string | undefined
       });
       return { status: user.status, remark: user.remark };
     }
-    const user = signedIn(token);
+    const user = signedIn(userId);
     if (path === 'state') return query.get('v') === stamp(user) ? { same: true } : state(user);
     if (path === 'logout') {
-      sessions.delete(hashToken(token));
       await sql.query('DELETE FROM sessions WHERE token = $1', [hashToken(token)]);
       return { ok: true };
     }
@@ -131,10 +142,10 @@ export async function createApp(sql: Sql, env: Record<string, string | undefined
       const action = Object.hasOwn(actions, body.fn) ? actions[body.fn] : undefined;
       if (!action || !Array.isArray(body.args)) throw new Error('notFound');
       const result = await write(async () => {
-        const out = (await action(signedIn(token), ...body.args)) as Row | number | undefined;
+        const out = (await action(signedIn(userId), ...body.args)) as Row | number | undefined;
         return out && typeof out === 'object' ? { ...out, password: undefined } : out;
       });
-      return { result, state: state(signedIn(token)) };
+      return { result, state: state(signedIn(userId)) };
     }
     throw new Error('notFound');
   }
@@ -146,11 +157,13 @@ export async function createApp(sql: Sql, env: Record<string, string | undefined
     };
     try {
       const url = new URL(req.url ?? '/', 'http://local');
-      let raw = '';
-      for await (const chunk of req) {
+      const parsed = (req as { body?: unknown }).body;
+      let raw = parsed === undefined ? '' : typeof parsed === 'string' ? parsed : JSON.stringify(parsed);
+      if (parsed === undefined) for await (const chunk of req) {
         raw += chunk;
-        if (raw.length > 3_000_000) throw new Error('tooLarge');
+        if (raw.length > 3_000_000) break;
       }
+      if (raw.length > 3_000_000) throw new Error('tooLarge');
       // Only JSON is accepted, so another website cannot post a plain form here.
       if (req.method === 'POST' && !req.headers['content-type']?.startsWith('application/json')) throw new Error('notAllowed');
       const token = req.headers.authorization?.replace('Bearer ', '') ?? '';

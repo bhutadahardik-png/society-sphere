@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "start": "vite build && tsx server/start.ts"
+    "start": "vite build && tsx server/start.ts",
+    "build:vercel": "npm run build && vite build --ssr server/vercel.ts --outDir server-dist"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

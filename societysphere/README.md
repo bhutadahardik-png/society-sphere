@@ -39,6 +39,5 @@ Approving a resident marks their flat as occupied.
 
 ## Limits
 
-- Run one server per database: data is cached in memory, so restart after editing rows in Neon.
 - No payment gateway, email or SMS. Residents record payments and the Treasurer verifies them.
-- `vercel.json` hosts only the screens; the server needs a Node host.
+- On Vercel, set `DATABASE_URL` and `INVITE_CODE` (and `ADMIN_EMAIL`, `ADMIN_PASSWORD` for a new database) in the project's environment variables.
