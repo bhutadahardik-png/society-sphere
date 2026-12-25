@@ -8,7 +8,8 @@ import type { Collection, Role, Row, User } from '../types';
 import { clock, day, month } from '../utils/format';
 import { getDb, setDb } from './store';
 
-const uid = (prefix: string) => `${prefix}-${Date.now().toString(36).toUpperCase().slice(-5)}${Math.floor(Math.random() * 90 + 10)}`;
+// Several records are made in the same millisecond, so the ID must be truly random.
+const uid = (prefix: string) => `${prefix}-${crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase()}`;
 
 const PREFIX: Partial<Record<Collection, string>> = {
   complaints: 'CMP', visitors: 'VIS', payments: 'PAY', residents: 'RES', notices: 'NTC', bookings: 'BKG', polls: 'POL', parking: 'PRK', documents: 'DOC',

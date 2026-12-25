@@ -2,7 +2,8 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../server/app';
-import { connect, type Sql } from '../server/db';
+import { connect, load, save, type Sql } from '../server/db';
+import { emptyDb } from '../src/services/store';
 
 const env = { ADMIN_EMAIL: 'sec@test.in', ADMIN_PASSWORD: 'Admin@123', INVITE_CODE: 'JOIN' };
 let sql: Sql;
@@ -65,20 +66,32 @@ describe('server', () => {
     expect((await rpc(secretary, 'reviewBooking', booked.data.result.id, true)).status).toBe(200);
   });
 
-  it('stays correct when two copies of the server run at once', async () => {
+  // Two copies of the server, as on Vercel. (In one test process they share memory, so they take turns.)
+  it('keeps two copies of the server in step', async () => {
     const other = await createApp(sql, env);
     const second = createServer((req, res) => void other(req, res));
     await new Promise<void>((r) => second.listen(0, r));
     const first = base;
     const there = `http://127.0.0.1:${(second.address() as AddressInfo).port}`;
-    const add = (title: string, at: string) => { base = at; return rpc(secretary, 'create', 'notices', { title, category: 'general', body: 'b' }); };
-    const one = add('one', first);
-    const two = add('two', there);
-    await Promise.all([one, two]);
+    const add = (title: string) => rpc(secretary, 'create', 'notices', { title, category: 'general', body: 'b' });
+    const titles = async () => (await call('state', undefined, secretary)).data.db.notices.map((n: any) => n.title).sort();
+    await add('one');
+    base = there;
+    await add('two');
     base = first;
-    const titles = (await call('state', undefined, secretary)).data.db.notices.map((n: any) => n.title);
-    expect(titles.sort()).toEqual(['one', 'two']);
+    await add('three');
+    expect(await titles()).toEqual(['one', 'three', 'two']);
+    base = there;
+    expect(await titles()).toEqual(['one', 'three', 'two']);
+    base = first;
     second.close();
+  });
+
+  it('refuses to save over newer data', async () => {
+    const { db, revision } = await load(sql, emptyDb());
+    const changed = { ...db, notices: [] };
+    await expect(save(sql, db, changed, revision - 1)).rejects.toThrow('busy');
+    expect((await load(sql, emptyDb())).db.notices).toHaveLength(db.notices.length);
   });
 
   it('keeps the data after a restart', async () => {
