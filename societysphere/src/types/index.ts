@@ -10,6 +10,8 @@ export interface User {
   password: string;
   role: Role;
   phone: string;
+  /** Small JPEG data URL. */
+  photo?: string;
   flatId?: string;
   status: 'active' | 'pending' | 'inactive';
 }

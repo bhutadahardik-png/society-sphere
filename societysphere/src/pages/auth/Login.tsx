@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
@@ -10,9 +10,13 @@ import { useToast } from '../../context/ToastContext';
 import { useLang } from '../../hooks/useLang';
 import AuthLayout from '../../layouts/AuthLayout';
 import { roleSlug } from '../../routes/permissions';
+import Intro from './Intro';
 
 const schema = z.object({ id: z.string().trim().min(1, 'errors.required'), password: z.string().min(1, 'errors.required'), remember: z.boolean() });
 type Values = z.infer<typeof schema>;
+
+/** The opening 3D view is shown once each time the app is opened. */
+let introSeen = false;
 
 export default function Login() {
   const { t, v } = useLang();
@@ -21,9 +25,13 @@ export default function Login() {
   const navigate = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from;
   const [failure, setFailure] = useState('');
+  const [intro, setIntro] = useState(!introSeen);
+  const endIntro = useCallback(() => { introSeen = true; setIntro(false); }, []);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { id: '', password: '', remember: true } });
 
   if (user) return <Navigate to={from?.startsWith(`/${roleSlug[user.role]}`) ? from : `/${roleSlug[user.role]}`} replace />;
+
+  if (intro) return <Intro onDone={endIntro} />;
 
   const signIn = async ({ id, password, remember }: Values) => {
     setFailure('');

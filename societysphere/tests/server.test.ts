@@ -66,6 +66,19 @@ describe('server', () => {
     expect((await rpc(secretary, 'reviewBooking', booked.data.result.id, true)).status).toBe(200);
   });
 
+  it('lets members add and remove only their own profile photo', async () => {
+    const me = async () => (await call('state', undefined, resident)).data.db.me[0];
+    const { id } = await me();
+    const photo = 'data:image/jpeg;base64,AAAA';
+    expect((await rpc(resident, 'update', 'users', id, { photo })).status).toBe(200);
+    expect((await me()).photo).toBe(photo);
+    expect((await rpc(resident, 'update', 'users', id, { photo: 'https://example.com/a.jpg' })).data.error).toBe('notAllowed');
+    expect((await rpc(resident, 'update', 'users', id, { photo: photo + 'A'.repeat(150_000) })).data.error).toBe('notAllowed');
+    expect((await rpc(resident, 'update', 'users', 'U-ADMIN', { photo })).data.error).toBe('notAllowed');
+    await rpc(resident, 'update', 'users', id, { photo: '' });
+    expect((await me()).photo).toBe('');
+  });
+
   // Two copies of the server, as on Vercel. (In one test process they share memory, so they take turns.)
   it('keeps two copies of the server in step', async () => {
     const other = await createApp(sql, env);

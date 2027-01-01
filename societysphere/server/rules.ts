@@ -83,7 +83,9 @@ function update(user: User, collection: Collection, id: string, patch: unknown) 
   let allowed: Record<string, unknown> = {};
   if (collection === 'users') {
     must(row.id === user.id);
-    allowed = pick(patch, ['name', 'phone']);
+    allowed = pick(patch, ['name', 'phone', 'photo']);
+    // Empty removes the photo. Anything else must be a small picture, never a link to another site.
+    if ('photo' in allowed) must(allowed.photo === '' || (typeof allowed.photo === 'string' && allowed.photo.startsWith('data:image/jpeg;base64,') && allowed.photo.length <= 150_000));
   } else if (collection === 'flats') {
     is(user, 'secretary');
     allowed = pick(patch, ['status', 'ownerName', 'ownerPhone', 'area', 'flatType', 'attention']);

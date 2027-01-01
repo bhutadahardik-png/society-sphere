@@ -61,13 +61,13 @@ export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement> & { r
   );
 }
 
-/** Shrinks a chosen image so demo data fits in browser storage. */
-function readPhoto(file: File): Promise<string> {
+/** Shrinks a chosen image so it is quick to send and store. */
+export function readPhoto(file: File, max = 480): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
-      const scale = Math.min(1, 480 / Math.max(img.width, img.height));
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
       const canvas = document.createElement('canvas');
       canvas.width = img.width * scale;
       canvas.height = img.height * scale;

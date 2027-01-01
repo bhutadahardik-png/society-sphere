@@ -1,5 +1,6 @@
 {
   "common": {
+    "backToDashboard": "Back to dashboard",
     "emptyTitle": "Nothing here yet",
     "emptyHint": "Records will appear here once they are added. Try changing the search or filter.",
     "close": "Close",
@@ -39,6 +40,7 @@
     "view3d": "3D view"
   },
   "auth": {
+    "continue": "Continue to login",
     "tagline": "Your whole society, in one place",
     "subTagline": "Maintenance, visitors, complaints and notices — without paper registers or scattered chats.",
     "signIn": "Sign in",
@@ -74,6 +76,7 @@
     "requestRejected": "The Secretary rejected your request. Please contact the society office."
   },
   "errors": {
+    "badImage": "This image could not be read. Choose a JPG or PNG picture.",
     "required": "This field is required",
     "number": "Enter a valid number (0 or more)",
     "phone": "Enter a 10-digit mobile number",
@@ -505,6 +508,10 @@
     "collection": "Maintenance collection"
   },
   "settings": {
+    "addPhoto": "Add photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "photo": "Profile photo",
     "profile": "My profile",
     "preferences": "Preferences",
     "permissions": "Role permissions",

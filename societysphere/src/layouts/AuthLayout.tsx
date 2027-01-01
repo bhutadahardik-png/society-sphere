@@ -1,13 +1,10 @@
 import { motion } from 'motion/react';
 import { Building2 } from 'lucide-react';
-import { Suspense, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ReadAloud } from '../components/common/ReadAloud';
 import { LanguageSelect, ThemeToggle } from '../components/navigation/Preferences';
 import { useLang } from '../hooks/useLang';
 import { Skyline } from '../components/common/Skyline';
-import { LoginScene } from '../three-d/lazy';
-import { SceneBoundary } from '../three-d/ScenePanel';
-import { hasWebGL } from '../three-d/webgl';
 
 export function Brand() {
   return (
@@ -20,14 +17,12 @@ export function Brand() {
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   const { t } = useLang();
-  const wide = window.matchMedia('(min-width: 1024px)').matches;
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.25fr_1fr]">
       <aside className="relative hidden overflow-hidden lg:block">
         <div className="sticky top-0 h-screen">
-          {wide && hasWebGL() ? (
-            <SceneBoundary fallback={<Skyline />}><Suspense fallback={<Skyline />}><LoginScene /></Suspense></SceneBoundary>
-          ) : <Skyline />}
+          {/* A picture of the 3D view: nothing to calculate, so typing stays smooth on any computer. */}
+          <img src="/society.jpg" alt="" className="size-full object-cover" />
           <div className="pointer-events-none absolute inset-x-8 top-8 max-w-md rounded-xl bg-surface/95 p-5 shadow-lg">
             <p className="text-2xl font-bold">{t('auth.tagline')}</p>
             <p className="mt-1 text-muted">{t('auth.subTagline')}</p>

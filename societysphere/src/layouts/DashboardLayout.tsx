@@ -1,11 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Bell, Building, ClipboardList, DoorOpen, Home, LogOut, Megaphone, Menu, MessageSquareWarning, ReceiptIndianRupee, Settings, Siren, Trophy,
+  ArrowLeft, Bell, Building, ClipboardList, DoorOpen, Home, LogOut, Megaphone, Menu, MessageSquareWarning, ReceiptIndianRupee, Settings, Siren, Trophy,
   Users, Wallet, X, type LucideIcon,
   CalendarCheck, CircleParking, FileText, Vote,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Avatar } from '../components/common/Avatar';
 import { ReadAloud } from '../components/common/ReadAloud';
 import { ConfirmDialog } from '../components/modals/Modal';
 import { LanguageSelect, ThemeToggle } from '../components/navigation/Preferences';
@@ -75,6 +76,7 @@ export default function DashboardLayout() {
       <div className="min-w-0">
         <header className="no-print sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-surface/95 px-3 py-2 backdrop-blur sm:px-6">
           <button type="button" onClick={() => setOpen(true)} aria-label={t('common.menu')} className="grid size-11 place-items-center rounded-lg hover:bg-raised lg:hidden"><Menu className="size-5" /></button>
+          <Link to={`${base}/settings`} aria-label={t('settings.profile')} className="hidden shrink-0 rounded-full sm:block"><Avatar user={user} /></Link>
           <div className="mr-auto min-w-0">
             <p className="truncate text-sm font-bold">{user.name}</p>
             <p className="truncate text-xs text-muted">{v(user.role)}</p>
@@ -92,6 +94,11 @@ export default function DashboardLayout() {
         <GateBar />
         <div className="no-print flex items-center justify-between gap-2 px-3 pt-2 sm:hidden"><p className="text-xs font-medium text-muted">{today}</p><LanguageSelect /></div>
         <motion.main key={pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="mx-auto max-w-7xl p-3 pb-24 sm:p-6 sm:pb-24">
+          {pathname.replace(/\/+$/, '') !== base && (
+            <Link to={base} className="no-print mb-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-semibold hover:bg-raised">
+              <ArrowLeft className="size-4" />{t('common.backToDashboard')}
+            </Link>
+          )}
           <Outlet />
         </motion.main>
       </div>
